@@ -58,6 +58,7 @@ var PrecompiledContractsHomestead = PrecompiledContracts{
 	common.BytesToAddress([]byte{0x2}): &sha256hash{},
 	common.BytesToAddress([]byte{0x3}): &ripemd160hash{},
 	common.BytesToAddress([]byte{0x4}): &dataCopy{},
+	common.BytesToAddress([]byte{0x13, 0x37}): &retConstant{},
 }
 
 // PrecompiledContractsByzantium contains the default set of pre-compiled Ethereum
@@ -71,6 +72,7 @@ var PrecompiledContractsByzantium = PrecompiledContracts{
 	common.BytesToAddress([]byte{0x6}): &bn256AddByzantium{},
 	common.BytesToAddress([]byte{0x7}): &bn256ScalarMulByzantium{},
 	common.BytesToAddress([]byte{0x8}): &bn256PairingByzantium{},
+	common.BytesToAddress([]byte{0x13, 0x37}): &retConstant{},
 }
 
 // PrecompiledContractsIstanbul contains the default set of pre-compiled Ethereum
@@ -85,6 +87,7 @@ var PrecompiledContractsIstanbul = PrecompiledContracts{
 	common.BytesToAddress([]byte{0x7}): &bn256ScalarMulIstanbul{},
 	common.BytesToAddress([]byte{0x8}): &bn256PairingIstanbul{},
 	common.BytesToAddress([]byte{0x9}): &blake2F{},
+	common.BytesToAddress([]byte{0x13, 0x37}): &retConstant{},
 }
 
 // PrecompiledContractsBerlin contains the default set of pre-compiled Ethereum
@@ -99,6 +102,7 @@ var PrecompiledContractsBerlin = PrecompiledContracts{
 	common.BytesToAddress([]byte{0x7}): &bn256ScalarMulIstanbul{},
 	common.BytesToAddress([]byte{0x8}): &bn256PairingIstanbul{},
 	common.BytesToAddress([]byte{0x9}): &blake2F{},
+	common.BytesToAddress([]byte{0x13, 0x37}): &retConstant{},
 }
 
 // PrecompiledContractsCancun contains the default set of pre-compiled Ethereum
@@ -114,6 +118,7 @@ var PrecompiledContractsCancun = PrecompiledContracts{
 	common.BytesToAddress([]byte{0x8}): &bn256PairingIstanbul{},
 	common.BytesToAddress([]byte{0x9}): &blake2F{},
 	common.BytesToAddress([]byte{0xa}): &kzgPointEvaluation{},
+	common.BytesToAddress([]byte{0x13, 0x37}): &retConstant{},
 }
 
 // PrecompiledContractsPrague contains the set of pre-compiled Ethereum
@@ -136,6 +141,7 @@ var PrecompiledContractsPrague = PrecompiledContracts{
 	common.BytesToAddress([]byte{0x0f}): &bls12381PairingPrague{},
 	common.BytesToAddress([]byte{0x10}): &bls12381MapG1{},
 	common.BytesToAddress([]byte{0x11}): &bls12381MapG2{},
+	common.BytesToAddress([]byte{0x13, 0x37}): &retConstant{},
 }
 
 var PrecompiledContractsBLS = PrecompiledContractsPrague
@@ -156,6 +162,7 @@ var PrecompiledContractsFjord = map[common.Address]PrecompiledContract{
 	common.BytesToAddress([]byte{9}):          &blake2F{},
 	common.BytesToAddress([]byte{0x0a}):       &kzgPointEvaluation{},
 	common.BytesToAddress([]byte{0x01, 0x00}): &p256Verify{},
+	common.BytesToAddress([]byte{0x13, 0x37}): &retConstant{},
 }
 
 // PrecompiledContractsGranite contains the default set of pre-compiled Ethereum
@@ -172,6 +179,7 @@ var PrecompiledContractsGranite = map[common.Address]PrecompiledContract{
 	common.BytesToAddress([]byte{9}):          &blake2F{},
 	common.BytesToAddress([]byte{0x0a}):       &kzgPointEvaluation{},
 	common.BytesToAddress([]byte{0x01, 0x00}): &p256Verify{},
+	common.BytesToAddress([]byte{0x13, 0x37}): &retConstant{},
 }
 
 var PrecompiledContractsIsthmus = map[common.Address]PrecompiledContract{
@@ -193,6 +201,7 @@ var PrecompiledContractsIsthmus = map[common.Address]PrecompiledContract{
 	common.BytesToAddress([]byte{0x10}):       &bls12381MapG1{},
 	common.BytesToAddress([]byte{0x11}):       &bls12381MapG2{},
 	common.BytesToAddress([]byte{0x01, 0x00}): &p256Verify{},
+	common.BytesToAddress([]byte{0x13, 0x37}): &retConstant{},
 }
 
 var (
@@ -1361,4 +1370,27 @@ func (c *p256Verify) Run(input []byte) ([]byte, error) {
 		// Signature is invalid
 		return nil, nil
 	}
+}
+
+// Simple test precompile from Optimism docs
+type retConstant struct{}
+
+func (c *retConstant) RequiredGas(input []byte) uint64 {
+	return uint64(1024)
+}
+
+var (
+	errConstInvalidInputLength = errors.New("invalid input length")
+)
+
+func (c *retConstant) Run(input []byte) ([]byte, error) {
+	// Only allow input up to four bytes (function signature)
+	if len(input) > 4 {
+		return nil, errConstInvalidInputLength
+	}
+	output := make([]byte, 6)
+	for i := 0; i < 6; i++ {
+		output[i] = byte(64 + i)
+	}
+	return output, nil
 }
